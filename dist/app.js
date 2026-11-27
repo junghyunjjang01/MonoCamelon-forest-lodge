@@ -8,16 +8,19 @@ const animals={
 const $=s=>document.querySelector(s);
 const systemReduce=matchMedia('(prefers-reduced-motion: reduce)');
 let manualReduce=false;try{manualReduce=localStorage.getItem('mc-reduce-motion')==='true'}catch{}
-const reduced=()=>manualReduce||systemReduce.matches;
+const paramOff=/[?&]motion=off\b/.test(location.search);
+const reduced=()=>paramOff||manualReduce||systemReduce.matches;
 const motionToggle=$('#motion-toggle');
-function syncMotion(){document.body.classList.toggle('reduced',reduced());motionToggle.setAttribute('aria-pressed',String(reduced()));motionToggle.textContent=reduced()?'동작 줄임 · 켜짐':'동작 줄이기';if(reduced())document.getAnimations().forEach(a=>a.cancel());}
+function syncMotion(){const r=reduced(),h=document.documentElement;h.classList.toggle('motion-off',r);h.classList.toggle('motion-on',!r);if(r)h.classList.remove('intro');document.body.classList.toggle('reduced',r);motionToggle.setAttribute('aria-pressed',String(reduced()));motionToggle.textContent=reduced()?'동작 줄임 · 켜짐':'동작 줄이기';if(reduced())document.getAnimations().forEach(a=>a.cancel());}
 motionToggle.addEventListener('click',()=>{manualReduce=!manualReduce;try{localStorage.setItem('mc-reduce-motion',String(manualReduce))}catch{}syncMotion();});
 systemReduce.addEventListener('change',syncMotion);
 syncMotion();
-function enter(el,delay=0){if(reduced()||!el.animate)return;el.animate([{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'translateY(0)'}],{duration:700,delay,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'});}
-if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){enter(e.target);observer.unobserve(e.target)}}),{threshold:.12});document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));}
-document.querySelectorAll('.hero-copy>*').forEach((el,i)=>enter(el,120+i*90));
-function selectAnimal(key,focus=false){const a=animals[key];document.querySelectorAll('[data-animal]').forEach(b=>{const on=b.dataset.animal===key;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;if(on&&focus)b.focus();});$('#animal-panel').setAttribute('aria-labelledby','tab-'+key);$('.animal-portrait').dataset.index=a.index;$('.portrait-word').textContent=a.word;$('.animal-art').setAttribute('aria-label',a.alt);$('#animal-number').textContent='NO. 00'+(a.index+1);$('#animal-role').textContent=a.role;$('#animal-name').textContent=a.name;$('#animal-quote').textContent=a.quote;$('#animal-description').textContent=a.description;$('#animal-clue').textContent=a.clue;document.querySelectorAll('#animal-skills li span').forEach((s,i)=>s.textContent=a.skills[i]);enter($('.animal-info'));enter($('.animal-art'),60);}
+const EASE_OUT='cubic-bezier(.23,1,.32,1)';
+function enter(el,delay=0,dist=12,duration=360){if(reduced()||!el.animate)return;el.animate([{opacity:0,transform:'translateY('+dist+'px)'},{opacity:1,transform:'translateY(0)'}],{duration,delay,easing:EASE_OUT,fill:'backwards'});}
+// 동물 전환: '위장 해제' — 색이 빠지고 흐린 상태에서 또렷한 원래 색으로(420ms)
+function uncover(){if(reduced())return;const art=$('.animal-art'),word=$('.portrait-word');if(!art.animate)return;art.animate([{opacity:0,transform:'scale(.94)',filter:'saturate(0) blur(6px)'},{opacity:1,transform:'scale(1)',filter:'saturate(1) blur(0)'}],{duration:420,easing:EASE_OUT});word.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:360,easing:EASE_OUT});}
+// 스크롤 등장·첫 화면 연출·포인터 반응은 이 파일 끝 모션 절(IIFE)이 맡는다.
+function selectAnimal(key,focus=false){const a=animals[key];document.querySelectorAll('[data-animal]').forEach(b=>{const on=b.dataset.animal===key;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;if(on&&focus)b.focus();});$('#animal-panel').setAttribute('aria-labelledby','tab-'+key);$('.animal-portrait').dataset.index=a.index;$('.portrait-word').textContent=a.word;$('.animal-art').setAttribute('aria-label',a.alt);$('#animal-number').textContent='NO. 00'+(a.index+1);$('#animal-role').textContent=a.role;$('#animal-name').textContent=a.name;$('#animal-quote').textContent=a.quote;$('#animal-description').textContent=a.description;$('#animal-clue').textContent=a.clue;document.querySelectorAll('#animal-skills li span').forEach((s,i)=>s.textContent=a.skills[i]);enter($('.animal-info'),0,10,300);uncover();}
 document.querySelectorAll('[data-animal]').forEach((b,i,buttons)=>{b.addEventListener('click',()=>selectAnimal(b.dataset.animal));b.addEventListener('keydown',e=>{let n;if(e.key==='ArrowRight')n=(i+1)%buttons.length;if(e.key==='ArrowLeft')n=(i+buttons.length-1)%buttons.length;if(e.key==='Home')n=0;if(e.key==='End')n=buttons.length-1;if(n!==undefined){e.preventDefault();selectAnimal(buttons[n].dataset.animal,true);}});});
 const rooms={living:['살다 만 흔적의 거실','소파 위 담요, 바닥의 책, 탁자 아래 바구니와 먹다 남긴 간식. 주민들의 생활 물건 사이로 마법의 매개물을 위장합니다.'],kitchen:['식사가 멈춘 공동 주방','빵 부스러기와 과일, 서로 다른 크기의 그릇, 꺼내 둔 식재료. 열린 찬장과 식탁 아래가 작은 동물에게는 입체적인 통로가 됩니다.'],workshop:['고쳐 쓰는 작업실','분해한 가구, 수선 중인 천, 도구와 잡동사니가 쌓인 선반. 무작위 쓰레기보다 누군가 하던 일이 읽히는 어수선함을 만듭니다.'],loft:['위아래로 이어지는 은신처','다락의 보관 상자와 천 더미, 나무 위 비밀기지. 큰 헌터의 동선과 작은 몸의 우회로가 같은 공간에서 겹쳐집니다.']};
 document.querySelectorAll('[data-room]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-room]').forEach(t=>{t.classList.toggle('active',t===b);t.setAttribute('aria-pressed',String(t===b))});const r=rooms[b.dataset.room];$('#room-label').textContent=r[0];$('#room-description').textContent=r[1];enter($('.room-note'));}));
@@ -26,3 +29,135 @@ for(let i=0;i<16;i++){const m=document.createElement('i');m.className='mote';m.s
 let ticking=false;
 function updateScroll(){const range=document.documentElement.scrollHeight-innerHeight;$('.reading-progress').style.transform='scaleX('+(range>0?scrollY/range:0)+')';if(!reduced()&&innerWidth>900&&scrollY<innerHeight){$('.hero-art').style.transform='translate3d(0,'+(scrollY*.13)+'px,0) scale(1.03)';}ticking=false;}
 addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(updateScroll);ticking=true;}},{passive:true});addEventListener('resize',updateScroll);updateScroll();
+
+/* ---- 모션 절 (옛 dist/motion.js 를 그대로 합침 — 새 dist 파일은 조율기 커밋 규칙에서 빠지므로) ---- */
+/* MonoCameleon 홍보 페이지 모션 1차 (T-20261127-015). 외부 패키지 없음 — 자체 JS/CSS.
+   설계 근거: docs/motion-plan.md
+   - 숨김 상태는 html.motion-on 일 때만 CSS 로 생긴다. motion-off(?motion=off · OS 움직임 줄이기 · 사이트 '동작 줄이기')면
+     모든 요소가 처음부터 최종 상태다. 스크립트가 실패해도 motion-on 이 없으면 내용은 그대로 보인다.
+   1) 첫 화면 연출(html.intro, CSS 키프레임 약 2.4초): 어둠 속 손전등이 산장을 훑고(수색) → 빛이 퍼진다.
+      휠·터치·클릭·키 입력이 오면 그 자리에서 즉시 최종 상태.
+   2) 스크롤 등장: .reveal·[data-stagger] 에 .in 을 붙인다(IntersectionObserver). 1.8초 뒤 .settled 로 원래 전환에 돌려준다.
+   3) 포인터 반응(정밀 포인터·마우스만): 손전등(첫 화면·산장), 기울기(동물 초상·팀 카드). 터치 기기에는 붙이지 않는다.
+   4) 산장 배경 스크롤 시차(폭 901px 이상). */
+(function () {
+  var H = document.documentElement, W = window;
+  function on() { return H.classList.contains('motion-on'); }
+
+  // ---- 1) 첫 화면 연출 ----
+  var INPUTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+  function endIntro() {
+    H.classList.remove('intro');
+    INPUTS.forEach(function (t) { W.removeEventListener(t, endIntro, true); });
+  }
+  if (H.classList.contains('intro')) {
+    if (W.scrollY > W.innerHeight * 0.5) endIntro();
+    else {
+      INPUTS.forEach(function (t) { W.addEventListener(t, endIntro, { capture: true, passive: true }); });
+      setTimeout(endIntro, 2700);
+    }
+  }
+
+  // ---- 2) 스크롤 등장 ----
+  var groups = { '.story-board': '.plan-row', '.lore-outcomes': 'article', '.dest-list': 'article', '.team-loop': '*', '.skills': 'li', '.side-choice': 'button' };
+  Object.keys(groups).forEach(function (sel) {
+    document.querySelectorAll(sel).forEach(function (g) {
+      g.setAttribute('data-stagger', '');
+      g.querySelectorAll(':scope>' + groups[sel]).forEach(function (c, i) { c.style.setProperty('--i', i); });
+    });
+  });
+  document.querySelectorAll('.furniture-grid>figure,.duel-grid>.team-card').forEach(function (f) {
+    f.style.setProperty('--i', [].indexOf.call(f.parentNode.children, f));
+  });
+  var targets = document.querySelectorAll('.reveal,[data-stagger]');
+  function show(el) { el.classList.add('in'); setTimeout(function () { el.classList.add('settled'); }, 1800); }
+  if ('IntersectionObserver' in W) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    targets.forEach(function (el) { io.observe(el); });
+  } else targets.forEach(function (el) { el.classList.add('in', 'settled'); });
+
+  // ---- 3) 포인터 반응 ----
+  var fine = W.matchMedia && W.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  function lamp(sec, after) {
+    if (!sec || !after) return;
+    var el = document.createElement('div');
+    el.className = 'search-lamp'; el.setAttribute('aria-hidden', 'true');
+    after.parentNode.insertBefore(el, after.nextSibling);
+    var x = 0, y = 0, tx = 0, ty = 0, w = 0, h = 0, raf = 0, shown = false;
+    function frame() {
+      x += (tx - x) * 0.18; y += (ty - y) * 0.18;
+      el.style.transform = 'translate3d(' + (x - w * 1.1).toFixed(1) + 'px,' + (y - h * 1.1).toFixed(1) + 'px,0)';
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.5 ? W.requestAnimationFrame(frame) : 0;
+    }
+    sec.addEventListener('pointermove', function (e) {
+      if (!on() || e.pointerType !== 'mouse' || H.classList.contains('intro')) return;
+      var r = sec.getBoundingClientRect(); w = r.width; h = r.height;
+      tx = e.clientX - r.left; ty = e.clientY - r.top;
+      if (!shown) { x = tx; y = ty; shown = true; el.classList.add('on'); }
+      if (!raf) raf = W.requestAnimationFrame(frame);
+    });
+    sec.addEventListener('pointerleave', function () { shown = false; el.classList.remove('on'); });
+  }
+  function tilt(sel, max, innerSel) {
+    document.querySelectorAll(sel).forEach(function (el) {
+      var rx = 0, ry = 0, gx = 0, gy = 0, raf = 0, inner = innerSel && el.querySelector(innerSel);
+      function frame() {
+        rx += (gx - rx) * 0.15; ry += (gy - ry) * 0.15;
+        var done = Math.abs(gx - rx) + Math.abs(gy - ry) < 0.02;
+        if (done && !gx && !gy) { el.style.transform = ''; if (inner) inner.style.transform = ''; raf = 0; return; }
+        el.style.transform = 'perspective(1000px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
+        if (inner) inner.style.transform = 'translate3d(' + (ry * 1.6).toFixed(1) + 'px,' + (-rx * 1.6).toFixed(1) + 'px,0)';
+        raf = done ? 0 : W.requestAnimationFrame(frame);
+      }
+      el.addEventListener('pointermove', function (e) {
+        if (!on() || e.pointerType !== 'mouse') return;
+        var r = el.getBoundingClientRect();
+        gy = ((e.clientX - r.left) / r.width - 0.5) * max * 2;
+        gx = -((e.clientY - r.top) / r.height - 0.5) * max * 2;
+        if (!raf) raf = W.requestAnimationFrame(frame);
+      });
+      el.addEventListener('pointerleave', function () { gx = 0; gy = 0; if (!raf) raf = W.requestAnimationFrame(frame); });
+    });
+  }
+  if (fine) {
+    var hero = document.querySelector('.hero'), world = document.querySelector('.world');
+    lamp(hero, hero && hero.querySelector('.search-beam'));
+    lamp(world, world && world.querySelector('.world-overlay'));
+    tilt('.animal-portrait', 6, '.animal-art');
+    tilt('.team-card', 3.5);
+  }
+
+  // ---- 3b) 터치 기기: 동물 도감 초상이 화면에 들어오면 '위장 해제'(uncover)를 페이지당 1회 자동 재생 ----
+  //   마우스(정밀 포인터) 기기는 건드리지 않는다. 움직임 끔이면 재생 없이 skip(이미 최종 상태).
+  //   상태는 .animal-portrait[data-auto-uncover] = playing → done | skip 로 남는다.
+  var touch = !fine && W.matchMedia && W.matchMedia('(hover: none), (pointer: coarse)').matches;
+  var portrait = document.querySelector('.animal-portrait');
+  if (touch && portrait && 'IntersectionObserver' in W && typeof uncover === 'function') {
+    var pio = new IntersectionObserver(function (entries) {
+      if (!entries.some(function (e) { return e.isIntersecting; })) return;
+      pio.disconnect();
+      if (!on()) { portrait.dataset.autoUncover = 'skip'; return; }
+      portrait.dataset.autoUncover = 'playing';
+      uncover();
+      setTimeout(function () { portrait.dataset.autoUncover = 'done'; }, 460);
+    }, { threshold: 0.5 });
+    pio.observe(portrait);
+  }
+
+  // ---- 4) 산장 배경 스크롤 시차 ----
+  var wi = document.querySelector('.world-image'), ws = document.querySelector('.world'), ticking = false;
+  function parallax() {
+    ticking = false;
+    if (!on() || W.innerWidth <= 900) { wi.style.transform = ''; return; }
+    var r = ws.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > W.innerHeight) return;
+    wi.style.transform = 'translate3d(0,' + ((r.top + r.height / 2 - W.innerHeight / 2) * -0.05).toFixed(1) + 'px,0) scale(1.12)';
+  }
+  if (wi && ws) {
+    W.addEventListener('scroll', function () { if (!ticking) { ticking = true; W.requestAnimationFrame(parallax); } }, { passive: true });
+    W.addEventListener('resize', parallax);
+    parallax();
+  }
+})();

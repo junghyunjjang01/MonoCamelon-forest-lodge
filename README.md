@@ -31,10 +31,11 @@ npm run check
 dist/                         홈페이지 배포 파일
   index.html                  페이지 구조와 한국어 문구
   style.css                   반응형 스타일·모션
-  app.js                      도감·공간·팀 선택 인터랙션
+  app.js                      도감·공간·팀 선택 인터랙션 + 끝 모션 절(첫 화면·스크롤 등장·포인터, ?motion=off 로 끔)
   assets/                     최적화된 WebP 및 SVG
 artwork/                      고해상도 PNG 원본
 art-prompts.md                신규 콘셉트 이미지 생성 프롬프트
+docs/motion-plan.md           모션 설계안(섹션별 움직임 표)
 preview.cjs                   로컬 HTTP 서버
 check.cjs                     정적 파일·링크·구문 검사
 .github/workflows/check.yml   업로드·PR 시 검사
