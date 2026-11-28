@@ -20,7 +20,7 @@ function enter(el,delay=0,dist=12,duration=360){if(reduced()||!el.animate)return
 // 동물 전환: '위장 해제' — 색이 빠지고 흐린 상태에서 또렷한 원래 색으로(420ms)
 function uncover(){if(reduced())return;const art=$('.animal-art'),word=$('.portrait-word');if(!art.animate)return;art.animate([{opacity:0,transform:'scale(.94)',filter:'saturate(0) blur(6px)'},{opacity:1,transform:'scale(1)',filter:'saturate(1) blur(0)'}],{duration:420,easing:EASE_OUT});word.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:360,easing:EASE_OUT});}
 // 스크롤 등장·첫 화면 연출·포인터 반응은 이 파일 끝 모션 절(IIFE)이 맡는다.
-function selectAnimal(key,focus=false){const a=animals[key];document.querySelectorAll('[data-animal]').forEach(b=>{const on=b.dataset.animal===key;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;if(on&&focus)b.focus();});$('#animal-panel').setAttribute('aria-labelledby','tab-'+key);$('.animal-portrait').dataset.index=a.index;$('.portrait-word').textContent=a.word;$('.animal-art').setAttribute('aria-label',a.alt);$('#animal-number').textContent='NO. 00'+(a.index+1);$('#animal-role').textContent=a.role;$('#animal-name').textContent=a.name;$('#animal-quote').textContent=a.quote;$('#animal-description').textContent=a.description;$('#animal-clue').textContent=a.clue;document.querySelectorAll('#animal-skills li span').forEach((s,i)=>s.textContent=a.skills[i]);enter($('.animal-info'),0,10,300);uncover();}
+function selectAnimal(key,focus=false){const a=animals[key];document.querySelectorAll('[data-animal]').forEach(b=>{const on=b.dataset.animal===key;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;if(on&&focus)b.focus();});$('#animal-panel').setAttribute('aria-labelledby','tab-'+key);$('.animal-portrait').dataset.index=a.index;$('.portrait-word').textContent=a.word;$('.animal-art').setAttribute('aria-label',a.alt);$('#animal-number').textContent='NO. 00'+(a.index+1);$('#animal-role').textContent=a.role;$('#animal-name').textContent=a.name;$('#animal-quote').textContent=a.quote;$('#animal-description').textContent=a.description;$('#animal-clue').textContent=a.clue;document.querySelectorAll('#animal-skills li span').forEach((s,i)=>s.textContent=a.skills[i]);enter($('.animal-info'),0,10,300);uncover();document.dispatchEvent(new CustomEvent('mc:animal',{detail:key}));}
 document.querySelectorAll('[data-animal]').forEach((b,i,buttons)=>{b.addEventListener('click',()=>selectAnimal(b.dataset.animal));b.addEventListener('keydown',e=>{let n;if(e.key==='ArrowRight')n=(i+1)%buttons.length;if(e.key==='ArrowLeft')n=(i+buttons.length-1)%buttons.length;if(e.key==='Home')n=0;if(e.key==='End')n=buttons.length-1;if(n!==undefined){e.preventDefault();selectAnimal(buttons[n].dataset.animal,true);}});});
 const rooms={living:['살다 만 흔적의 거실','소파 위 담요, 바닥의 책, 탁자 아래 바구니와 먹다 남긴 간식. 주민들의 생활 물건 사이로 마법의 매개물을 위장합니다.'],kitchen:['식사가 멈춘 공동 주방','빵 부스러기와 과일, 서로 다른 크기의 그릇, 꺼내 둔 식재료. 열린 찬장과 식탁 아래가 작은 동물에게는 입체적인 통로가 됩니다.'],workshop:['고쳐 쓰는 작업실','분해한 가구, 수선 중인 천, 도구와 잡동사니가 쌓인 선반. 무작위 쓰레기보다 누군가 하던 일이 읽히는 어수선함을 만듭니다.'],loft:['위아래로 이어지는 은신처','다락의 보관 상자와 천 더미, 나무 위 비밀기지. 큰 헌터의 동선과 작은 몸의 우회로가 같은 공간에서 겹쳐집니다.']};
 document.querySelectorAll('[data-room]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-room]').forEach(t=>{t.classList.toggle('active',t===b);t.setAttribute('aria-pressed',String(t===b))});const r=rooms[b.dataset.room];$('#room-label').textContent=r[0];$('#room-description').textContent=r[1];enter($('.room-note'));}));
@@ -59,7 +59,7 @@ addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(updateScroll);
   }
 
   // ---- 2) 스크롤 등장 ----
-  var groups = { '.story-board': '.plan-row', '.lore-outcomes': 'article', '.dest-list': 'article', '.team-loop': '*', '.skills': 'li', '.side-choice': 'button' };
+  var groups = { '.story-board': '.plan-row', '.lore-outcomes': 'article', '.dest-list': 'article', '.team-loop': '*', '.skills': 'li', '.side-choice': 'button', '.hunter-tools': 'li', '.hunt-steps': 'li', '.hunter-note ul': 'li' };
   Object.keys(groups).forEach(function (sel) {
     document.querySelectorAll(sel).forEach(function (g) {
       g.setAttribute('data-stagger', '');
@@ -99,6 +99,7 @@ addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(updateScroll);
       if (!raf) raf = W.requestAnimationFrame(frame);
     });
     sec.addEventListener('pointerleave', function () { shown = false; el.classList.remove('on'); });
+    return el;
   }
   function tilt(sel, max, innerSel) {
     document.querySelectorAll(sel).forEach(function (el) {
@@ -127,6 +128,9 @@ addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(updateScroll);
     lamp(world, world && world.querySelector('.world-overlay'));
     tilt('.animal-portrait', 6, '.animal-art');
     tilt('.team-card', 3.5);
+    // 헌터 초상: 포인터를 따라 따뜻한 랜턴 빛(가장자리는 어둡게)
+    var hp = document.querySelector('.hunter-portrait'), hl = lamp(hp, hp && hp.querySelector('img'));
+    if (hl) hl.classList.add('lantern');
   }
 
   // ---- 3b) 터치 기기: 동물 도감 초상이 화면에 들어오면 '위장 해제'(uncover)를 페이지당 1회 자동 재생 ----
@@ -146,6 +150,84 @@ addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(updateScroll);
     pio.observe(portrait);
   }
 
+  // ---- 3c) 헌터 수색 장면 (T-20261128-035): 어둠 속 손전등 원이 장면을 훑고, 숨은 쥐·물건을 찾으면 빛이 퍼진다 ----
+  //   화면에 들어오기 시작하면 어둠이 덮인다(.scene-frame[data-reveal=dark]).
+  //   정밀 포인터: 원이 포인터를 따라가고, 숨은 곳을 비추거나 클릭하면 '찾았다' → found → lit. 4.5초 안에 못 찾으면 자동 재생.
+  //   터치 기기: 절반 이상 보이면 자동 재생(랜턴 → 바닥 → 숨은 곳 → 퍼짐, 약 2.6초). 탭하면 즉시 최종.
+  //   움직임 끔이면 아무것도 덮지 않는다(data-reveal=skip). 어둠은 JS 가 붙일 때만 생기므로 스크립트 실패 시에도 그림은 보인다.
+  var sf = document.querySelector('.scene-frame');
+  if (sf && 'IntersectionObserver' in W) (function () {
+    var img = sf.querySelector('img'), NW = 1672, NH = 941;
+    var LANTERN = [1035, 455], FLOOR = [720, 760], HIDE = [285, 730]; // 원본 그림 좌표: 랜턴 · 바닥 · 서랍장 아래 숨은 쥐와 물건
+    var dark = null, hint = null, w = 0, h = 0, r = 0, cx = 0, cy = 0, tx = 0, ty = 0, raf = 0, timer = 0, anim = null, startedAt = 0;
+    function state(s) { sf.dataset.reveal = s; }
+    function map(p) {
+      var s = Math.max(w / NW, h / NH), pos = getComputedStyle(img).objectPosition.split(' ');
+      var px = parseFloat(pos[0]) / 100, py = parseFloat(pos[1] || '50%') / 100;
+      return [(w - NW * s) * px + p[0] * s, (h - NH * s) * py + p[1] * s];
+    }
+    function tr(p) { return 'translate3d(' + (p[0] - w * 1.5).toFixed(1) + 'px,' + (p[1] - h * 1.5).toFixed(1) + 'px,0)'; }
+    function put(x, y) { cx = x; cy = y; dark.style.transform = tr([x, y]); }
+    function measure() { w = sf.clientWidth; h = sf.clientHeight; r = Math.max(56, Math.min(w, h) * 0.2); dark.style.setProperty('--r', r.toFixed(0) + 'px'); }
+    function lit() {
+      clearTimeout(timer); if (raf) W.cancelAnimationFrame(raf); raf = 0;
+      if (anim) { anim.onfinish = anim.oncancel = null; anim = null; }
+      if (dark) dark.remove(); if (hint) hint.remove(); dark = hint = null;
+      state('lit');
+    }
+    function play(points, mode) { // points: 화면 좌표 배열. 마지막 점에서 잠깐 멈춘 뒤 원이 커지며 어둠이 걷힌다.
+      if (!dark || anim) return;
+      clearTimeout(timer); if (raf) W.cancelAnimationFrame(raf); raf = 0;
+      state(mode);
+      if (!on() || !dark.animate) { lit(); return; }
+      var n = points.length, kf = [], last = points[n - 1], span = n > 1 ? 0.62 : 0.2;
+      points.forEach(function (p, i) { kf.push({ transform: tr(p), opacity: 1, offset: n > 1 ? span * i / (n - 1) : 0, easing: 'cubic-bezier(.77,0,.175,1)' }); });
+      kf.push({ transform: tr(last), opacity: 1, offset: n > 1 ? 0.78 : 0.35, easing: 'cubic-bezier(.23,1,.32,1)' });
+      kf.push({ transform: tr(last) + ' scale(4)', opacity: 0, offset: 1 });
+      anim = dark.animate(kf, { duration: mode === 'found' ? 1400 : 2600, fill: 'forwards' });
+      anim.onfinish = anim.oncancel = lit;
+    }
+    function auto() { play([[cx, cy], map(FLOOR), map(HIDE)], 'auto'); }
+    function found() { play([[cx, cy], map(HIDE)], 'found'); }
+    function setDark() {
+      if (!on()) { state('skip'); return; }
+      dark = document.createElement('div'); dark.className = 'scene-dark'; dark.setAttribute('aria-hidden', 'true');
+      hint = document.createElement('span'); hint.className = 'scene-hint'; hint.setAttribute('aria-hidden', 'true');
+      hint.textContent = fine ? '랜턴을 움직여 숨은 것을 찾아보세요' : '수색 중…';
+      img.parentNode.insertBefore(dark, img.nextSibling); sf.appendChild(hint);
+      measure(); var p = map(LANTERN); put(p[0], p[1]); tx = cx; ty = cy;
+      state('dark');
+    }
+    function start() {
+      if (!dark || startedAt) return;
+      startedAt = Date.now();
+      if (fine) timer = setTimeout(auto, 4000); else timer = setTimeout(auto, 250);
+    }
+    function follow() {
+      cx += (tx - cx) * 0.2; cy += (ty - cy) * 0.2; put(cx, cy);
+      var hp = map(HIDE);
+      if (Math.hypot(cx - hp[0], cy - hp[1]) < r * 0.75) { raf = 0; found(); return; }
+      raf = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.5 ? W.requestAnimationFrame(follow) : 0;
+    }
+    sf.addEventListener('pointermove', function (e) {
+      if (!dark || anim || e.pointerType !== 'mouse') return;
+      var b = sf.getBoundingClientRect(); tx = e.clientX - b.left; ty = e.clientY - b.top;
+      if (startedAt) { clearTimeout(timer); timer = setTimeout(auto, 4000); }
+      if (!raf) raf = W.requestAnimationFrame(follow);
+    });
+    sf.addEventListener('click', function () { if (dark && !anim) found(); });
+    W.addEventListener('resize', function () { if (dark) lit(); });
+    var sio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        if (!sf.dataset.reveal) setDark();
+        if (e.intersectionRatio >= 0.55) { start(); if (!dark) sio.disconnect(); }
+      });
+      if (sf.dataset.reveal === 'skip' || startedAt) sio.disconnect();
+    }, { threshold: [0, 0.55] });
+    sio.observe(sf);
+  })();
+
   // ---- 4) 산장 배경 스크롤 시차 ----
   var wi = document.querySelector('.world-image'), ws = document.querySelector('.world'), ticking = false;
   function parallax() {
@@ -160,4 +242,130 @@ addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(updateScroll);
     W.addEventListener('resize', parallax);
     parallax();
   }
+})();
+
+/* ---- 스킬 영상 (T-20261128-040) — 규격: docs/skill-video-spec.md ----
+   동물(도감 탭과 연동) × 스킬 3개. 스킬 이름은 위 animals[].skills 그대로 쓴다.
+   영상 파일 dist/assets/skills/<동물>-<번호>.webm(+.mp4)이 있으면 자동으로 재생, 없으면 포스터 + '영상 준비 중'.
+   - 고른 스킬의 파일만 확인한다(없으면 기억해 두고 다시 요청하지 않음). 외부 주소 요청 없음.
+   - muted·loop·playsinline. 화면에 보일 때만 재생(IntersectionObserver), 스킬을 바꾸면 처음부터, 진행 막대.
+   - 움직임 끔(?motion=off · OS 설정 · '동작 줄이기')이면 자동 재생하지 않고 포스터 + 재생 버튼.
+   상태: .skill-stage[data-state] = loading | poster(파일 없음) | ready(멈춤) | playing */
+(function () {
+  var stage = document.querySelector('.skill-stage');
+  if (!stage) return;
+  var W = window, media = stage.querySelector('.skill-media'), bar = stage.querySelector('.skill-progress i');
+  var badge = $('#skill-badge'), playBtn = $('#skill-play'), playLabel = playBtn.querySelector('.skill-play-label');
+  // 한 줄 설명: 위 animals[].description 문장에서만 가져온다. 근거 문장이 없는 스킬은 '설명 준비 중'(새 사실을 짓지 않음).
+  var DESC = {
+    parrot: ['높은 곳에서 수색을 지켜봅니다.', '동료에게 위험을 알립니다.', '정신없는 날갯짓으로 술래의 시선을 빼앗습니다.'],
+    mouse: ['작은 벽 틈으로 사라졌다가 엉뚱한 곳에서 나타납니다.', '설명 준비 중', '분신으로 술래를 헷갈리게 합니다.'],
+    chameleon: ['혀로 재빨리 자리를 옮깁니다.', '설명 준비 중', '사물인 척 술래를 속이고, 정체를 들키면 혀로 반격합니다.'],
+    tortoise: ['회전하며 길목을 흔듭니다.', '단단한 껍질로 버팁니다.', '결정적인 순간에 숨긴 물건을 한 번 보호합니다.']
+  };
+  var KEYS = ['01', '02', '✳'];
+  var known = {}; // '<동물>-<번호>': true(파일 있음) | false(없음)
+  var cur = { animal: 'parrot', skill: 1 }, video = null, inView = false, raf = 0, userPlay = false, armed = false; // armed: 영역이 가까워진 뒤에만 파일 확인
+  function id() { return cur.animal + '-' + cur.skill; }
+  function state(s) {
+    stage.dataset.state = s;
+    var has = s === 'ready' || s === 'playing';
+    badge.hidden = has;
+    if (!has) badge.textContent = '영상 준비 중';
+    playBtn.hidden = !has || (s === 'playing' && !reduced());
+    playLabel.textContent = s === 'playing' ? '일시 정지' : '영상 재생';
+    playBtn.firstElementChild.textContent = s === 'playing' ? 'Ⅱ' : '▶';
+  }
+  function tick() {
+    if (!video) { raf = 0; return; }
+    var d = video.duration;
+    bar.style.transform = 'scaleX(' + (d > 0 ? Math.min(1, video.currentTime / d) : 0).toFixed(4) + ')';
+    raf = video.paused ? 0 : W.requestAnimationFrame(tick);
+  }
+  function sync() {
+    if (!video || known[id()] !== true) return;
+    if (inView && !document.hidden && (!reduced() || userPlay)) {
+      var p = video.play();
+      if (p && p.catch) p.catch(function () { state('ready'); });
+    } else if (!video.paused) video.pause();
+  }
+  function load() {
+    if (raf) W.cancelAnimationFrame(raf); raf = 0;
+    if (video) { video.pause(); video.removeAttribute('src'); }
+    media.textContent = ''; video = null; bar.style.transform = 'scaleX(0)'; delete stage.dataset.played;
+    var key = id();
+    if (!armed) { state('loading'); return; }
+    if (known[key] === false) { state('poster'); return; }
+    var v = document.createElement('video');
+    v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true;
+    v.setAttribute('muted', ''); v.setAttribute('loop', ''); v.setAttribute('playsinline', '');
+    v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; v.disablePictureInPicture = true;
+    v.preload = reduced() ? 'metadata' : 'auto';
+    ['webm', 'mp4'].forEach(function (ext) {
+      var s = document.createElement('source');
+      s.type = 'video/' + ext; s.src = 'assets/skills/' + key + '.' + ext;
+      v.appendChild(s);
+    });
+    v.lastChild.addEventListener('error', function () { // 마지막 후보까지 실패 = 파일 없음 → 포스터 유지
+      if (video !== v) return;
+      known[key] = false; v.remove(); video = null; state('poster');
+    });
+    v.addEventListener('loadedmetadata', function () {
+      if (video !== v) return;
+      known[key] = true; state('ready'); sync();
+    });
+    v.addEventListener('play', function () { if (video === v) { stage.dataset.played = ''; state('playing'); if (!raf) raf = W.requestAnimationFrame(tick); } });
+    v.addEventListener('pause', function () { if (video === v) { state('ready'); tick(); } });
+    video = v; state('loading'); media.appendChild(v);
+  }
+  function render() {
+    var a = animals[cur.animal];
+    stage.dataset.index = a.index;
+    stage.querySelector('.skill-poster-word').textContent = a.word;
+    stage.querySelector('.skill-poster-key').textContent = KEYS[cur.skill - 1];
+    $('#skill-stage-name').textContent = a.skills[cur.skill - 1];
+    $('#skill-stage-animal').textContent = a.name + ' · 스킬 ' + KEYS[cur.skill - 1];
+    document.querySelectorAll('[data-skill-animal]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.skillAnimal === cur.animal)); });
+    document.querySelectorAll('#skill-list [data-skill]').forEach(function (b, i) {
+      b.setAttribute('aria-pressed', String(+b.dataset.skill === cur.skill));
+      b.querySelector('.skill-name').textContent = a.skills[i];
+      b.querySelector('.skill-desc').textContent = DESC[cur.animal][i];
+    });
+    userPlay = false;
+    load();
+  }
+  document.addEventListener('mc:animal', function (e) {
+    if (!animals[e.detail] || e.detail === cur.animal) return;
+    cur.animal = e.detail; cur.skill = 1; render();
+  });
+  document.querySelectorAll('[data-skill-animal]').forEach(function (b) {
+    b.addEventListener('click', function () { selectAnimal(b.dataset.skillAnimal); });
+  });
+  document.querySelectorAll('#skill-list [data-skill]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var n = +b.dataset.skill;
+      if (n === cur.skill && video && known[id()]) { video.currentTime = 0; tick(); sync(); return; } // 같은 스킬 = 처음부터
+      cur.skill = n; render();
+    });
+  });
+  playBtn.addEventListener('click', function () {
+    if (!video) return;
+    if (video.paused) { userPlay = true; inView = true; sync(); } else { userPlay = false; video.pause(); }
+  });
+  function motionChanged() { userPlay = false; if (video && reduced()) video.pause(); state(stage.dataset.state); sync(); }
+  motionToggle.addEventListener('click', motionChanged);
+  systemReduce.addEventListener('change', motionChanged);
+  document.addEventListener('visibilitychange', sync);
+  if ('IntersectionObserver' in W) {
+    var near = new IntersectionObserver(function (entries) {
+      if (!entries.some(function (e) { return e.isIntersecting; })) return;
+      near.disconnect(); armed = true; load();
+    }, { rootMargin: '400px 0px' });
+    near.observe(stage);
+    new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { inView = e.isIntersecting && e.intersectionRatio >= 0.35; });
+      sync();
+    }, { threshold: [0, 0.35, 0.7] }).observe(stage);
+  } else { armed = true; inView = true; }
+  render();
 })();
