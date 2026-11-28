@@ -394,3 +394,23 @@ addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(updateScroll);
     sync();
   });
 })();
+
+/* 방 탭: 고른 방의 실제 게임 화면으로 바꿈 */
+(function () {
+  var img = document.getElementById('room-shot-img');
+  if (!img) return;
+  var shots = {
+    living: '벽난로 앞 소파와 안락의자, 둥근 러그가 놓인 산장 거실의 실제 게임 화면',
+    kitchen: '붉은 타일 바닥에 조리대와 화덕, 높은 의자가 놓인 공동 주방의 실제 게임 화면',
+    workshop: '실타래 선반과 물레, 이층 침대가 보이는 2층 작업실의 실제 게임 화면',
+    loft: '방석과 쿠션, 낮은 침상과 난간이 있는 다락의 실제 게임 화면'
+  };
+  document.querySelectorAll('[data-room]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.dataset.room;
+      if (!shots[k]) return;
+      img.src = 'assets/rooms/' + k + '.webp';
+      img.alt = shots[k];
+    });
+  });
+})();

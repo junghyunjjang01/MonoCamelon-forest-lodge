@@ -159,3 +159,8 @@ h1 em,h2 em{--paint:#c6ee7980;background:linear-gradient(var(--paint),var(--pain
 .play-clip figcaption small{font-size:12px;line-height:1.7;color:#5e7262}
 @media(max-width:900px){.play-grid{grid-template-columns:1fr;gap:40px}}
 @media(max-width:600px){.play-clip figcaption small{font-size:11px}.play-toggle{right:10px;bottom:10px;font-size:11px}}
+/* 방별 실제 게임 화면 */
+.room-shot{margin:4px 0 0;max-width:560px}
+.room-shot img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:7px;border:1px solid #ccd8bc40;background:#173d30}
+.room-shot figcaption{font-size:10px;color:#c5d3bd;margin-top:9px}
+@media(max-width:600px){.room-shot{max-width:none}}
